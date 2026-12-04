@@ -5,6 +5,7 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
+    "fastmcp>=4.2.6",
     "numpy>=2.5.5",
     "openai>=3.57.0",
     "python-dotenv>=1.2.4",

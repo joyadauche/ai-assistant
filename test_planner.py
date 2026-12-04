@@ -1,4 +1,4 @@
-from planner import choose_tool
+from planner_responder import choose_tool
 
 user_queries = ["What time is it?", "Generate a password", "Roll a dice", "Explain Python"]
 

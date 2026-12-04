@@ -1,7 +1,7 @@
 from openai import OpenAI
 from dotenv import load_dotenv
 from tools import read_text_file
-from planner import choose_tool
+from planner_responder import choose_tool
 from tools import (
    get_current_time,
    roll_dice,
