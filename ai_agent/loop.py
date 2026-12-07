@@ -1,33 +1,100 @@
+import re
+
 from ai_agent.state import *
 from ai_agent.planner import *
+from ai_agent.task_decomposer import *
+
+def parse_decision(decision):
+  # The planner picks a task by its number, not its text. LLMs often reword
+  # text when repeating it ("Get current time" vs "Get the current time"),
+  # so matching on text would fail and the task would never be marked complete.
+  # A number always points to the right task in state["tasks"].
+  #
+  # We search the whole reply instead of reading it line by line, because
+  # the LLM doesn't always follow the two-line format. All of these work:
+  #   TASK: 1            TASK: 1 TOOL: current_time
+  #   TOOL: current_time TASK: 1, TOOL: current_time
+  #   task: 2.           tool: `generate_password`
+
+  #  find "TASK:", skip any spaces, then capture one or more digits.
+  task_match = re.search(r"TASK:\s*(\d+)", decision, re.IGNORECASE)
+
+  # find "TOOL:", skip any spaces, skip an opening quote or backtick if there is one, then capture the tool name.
+  tool_match = re.search(r"TOOL:\s*[`'\"]?([\w-]+)", decision, re.IGNORECASE)
+
+  task_number = int(task_match.group(1)) if task_match else None
+  tool = tool_match.group(1) if tool_match else None
+  return task_number, tool
+
+def is_valid_pending_task(state, task_number):
+  if task_number is None or not 1 <= task_number <= len(state["tasks"]):
+    return False
+  return state["tasks"][task_number - 1]["status"] == "pending"
 
 async def run_agent_loop(user_request, planner, execute_action, format_answer, tools, client):
   # create initial state
   state = create_state(user_request)
 
+  
+  # break the user's request into tasks
+  planned_tasks = decompose_task(user_request)
+
+  # store the tasks in state
+  for task in planned_tasks:
+    add_task(state, task)
+  print("\n Task Plan")
+  print("-----")
+  for item in state["tasks"]:
+    print("-", item["task"])
+
   # the agent loop
   while can_continue(state):
-    # the planner decides what to do next
-    action = planner(state, tools)
-    print("Planner Selected: ", action)
+    print(f"\n--- Step {state['current_step'] + 1} ---")
 
-    if action.lower() == "finish":
+    # the planner decides what to do next
+    decision = planner(state, tools)
+    print("Planner Decision: ", decision)
+
+    if decision.strip("`'\".").lower() == "finish":
       answer = format_answer(state)
       finish(state, answer)
       break
 
-    # execute the action
-    observation = await execute_action(action, state, client)
+    # extract task number and tool
+    task_number, tool = parse_decision(decision)
+    if not tool or not is_valid_pending_task(state, task_number):
+      add_result(state, "Invalid planner decision. Pick a pending task number and a tool.")
+      next_step(state)
+      continue
 
-    # add action to the state
-    add_action(state, action)
+    state["current_task"] = state["tasks"][task_number - 1]["task"]
+
+    # execute the selected tool
+    try:
+      observation = await execute_action(tool, state, client)
+    except Exception as e:
+      observation = f"Error: {e}"
+    print("Observation: ", observation)
+
+    # add the selected action/tool to the state
+    add_action(state, tool)
 
     # add the observation to the state
-    record_observation(state, action, observation)
+    record_observation(state, tool, observation)
+
+    if not observation.lower().startswith("error"):
+      # save the observation as an intermediate result
+      add_result(state, observation)
+      print("result: ", state["results"])
+      complete_task(state, task_number)
+    else:
+      add_result(state, "The previous action failed. The planner must reconsider.")
+
 
     # move to the next iteration
     next_step(state)
 
+  # if the ai agent isn't done with the task but max_steps is reached
   if not state["finished"]:
     finish(state, format_answer(state))
 

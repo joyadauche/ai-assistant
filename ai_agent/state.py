@@ -1,13 +1,26 @@
 def create_state(user_request, max_steps=5):
   return {
     "user_request": user_request,
+    "tasks": [],
+    "current_task": None,
     "current_step": 0,
     "max_steps": max_steps,
     "actions": [],
     "observations": [],
+    "results": [],
     "finished": False,
     "final_answer": ""
   }
+
+def add_task(state, task):
+  state['tasks'].append({
+    "task": task,
+    "status": "pending"
+  })
+
+def complete_task(state, task_number):
+  # task_number is 1-based, matching the list the planner sees
+  state["tasks"][task_number - 1]["status"] = "completed"
 
 def add_action(state, action):
   state['actions'].append(action)
@@ -18,6 +31,15 @@ def record_observation(state, action, observation):
     "action": action,
     "observation": observation
   })
+
+def add_result(state, result):
+  state["results"].append(result)
+
+def get_pending_tasks(state):
+  return [item["task"] for item in state["tasks"] if item["status"] == "pending"]
+
+def all_tasks_completed(state):
+  return all(item["status"] == "completed" for item in state["tasks"])
 
 def next_step(state):
   state["current_step"] += 1

@@ -20,26 +20,70 @@ def build_tool_descriptions(tools):
 
   return descriptions
 
+def build_task_list(tasks):
+  # Tasks are numbered so the planner can reply with a number (TASK: 1)
+  # instead of the task's text. LLMs often reword text when repeating it,
+  # which would break matching; a number always points to the right task.
+  #
+  # example function return:
+  # 1. Get the current time [pending]
+  # 2. Generate a secure password [pending]
+  lines = []
+  for number, item in enumerate(tasks, start=1):
+    lines.append(f"{number}. {item['task']} [{item['status']}]")
+
+  return "\n  ".join(lines)
+
 def planner(state, tools):
   tool_descriptions = build_tool_descriptions(tools)
+  task_list = build_task_list(state["tasks"])
+
+#   prompt = f"""
+#   You're an AI Planner.
+#   Your job is to ONLY decide the next action.
+#   User Request:
+#   {state["user_request"]}
+#   Completed Actions:
+#   {state["actions"]}
+#   Previous Observations:
+#   {state["observations"]}
+#   Available Tools:
+#   {tool_descriptions}
+#   Rules:
+#   1. Choose only ONE next action.
+#   2. Never repeat an action that has already been completed.
+#   3. Use the observations to decide what is still required.
+#   4. If the user's request has been completely satisfied, return FINISH.
+#   5. Return only the tool name or FINISH.
+#   6. Do not explain your answer.
+#   """
+
   prompt = f"""
   You're an AI Planner.
-  Your job is to ONLY decide the next action.
+  Your job is to select the next task and the best tool to complete it.
   User Request:
   {state["user_request"]}
+  Tasks:
+  {task_list}
   Completed Actions:
   {state["actions"]}
-  Previous Observations:
+  Observations:
   {state["observations"]}
+  Intermediate Results:
+  {state["results"]}
   Available Tools:
   {tool_descriptions}
   Rules:
-  1. Choose only ONE next action.
-  2. Never repeat an action that has already been completed.
-  3. Use the observations to decide what is still required.
-  4. If the user's request has been completely satisfied, return FINISH.
-  5. Return only the tool name or FINISH.
-  6. Do not explain your answer.
+  1. Select only ONE pending task, by its number.
+  2. Select the best available tool for that task.
+  3. Do not select a completed task.
+  4. Use previous observations and results.
+  5. If an action failed, reconsider the plan.
+  6. If all tasks are completed, return FINISH.
+  7. Return exactly:
+  TASK: <task number>
+  TOOL: <tool>
+  8. Do not explain anything.
   """
 
   response = client.chat.completions.create(
@@ -49,8 +93,14 @@ def planner(state, tools):
       {"role": "user", "content": prompt}
     ]
   )
-  
-  next_action = response.choices[0].message.content
 
-  return next_action.strip().strip("`'\".").lower()
+  # example planner reply:
+  # TASK: 1
+  # TOOL: get_current_time
+
+  return response.choices[0].message.content.strip()
+  
+  # next_action = response.choices[0].message.content
+
+  # return next_action.strip().strip("`'\".").lower()
 

@@ -9,6 +9,7 @@ from time_mcp.mcp_client import connect, disconnect, discover_tools
 from ai_agent.planner import planner
 from ai_agent.executor import execute_action
 from ai_agent.loop import run_agent_loop
+from ai_agent.answer import format_answer
 
 load_dotenv()
 
@@ -17,31 +18,31 @@ llm = OpenAI(
     api_key=os.getenv("API_KEY"),
 )
 
-def format_answer(state):
-    prompt = f"""
-    The user asked:
-    {state["user_request"]}
+# def format_answer(state):
+#     prompt = f"""
+#     The user asked:
+#     {state["user_request"]}
     
-    Actions performed:
-    {state["actions"]}
+#     Actions performed:
+#     {state["actions"]}
 
-    Observations:
-    {state["observations"]}
+#     Observations:
+#     {state["observations"]}
 
-    Answer the user naturally.
-    Do not mention internal planning.
-    Do not mention state.
-    Do not mention tools.
-    """
+#     Answer the user naturally.
+#     Do not mention internal planning.
+#     Do not mention state.
+#     Do not mention tools.
+#     """
 
-    response = llm.chat.completions.create(
-        model = os.getenv("CHAT_MODEL"),
-        messages = [
-          {"role": "user", "content": prompt}
-        ]
-      )
+#     response = llm.chat.completions.create(
+#         model = os.getenv("CHAT_MODEL"),
+#         messages = [
+#           {"role": "user", "content": prompt}
+#         ]
+#       )
       
-    return response.choices[0].message.content.strip()
+#     return response.choices[0].message.content.strip()
 
 
 async def main():
@@ -68,6 +69,7 @@ async def main():
 
         print()
         print("Final Answer")
+        print("---------------")
         print(state["final_answer"])
         
 
