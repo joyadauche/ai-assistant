@@ -1,5 +1,5 @@
 import asyncio
-from mcp_client import *
+from time_mcp.mcp_client import *
 
 async def main():
   client = await connect()

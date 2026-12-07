@@ -4,7 +4,7 @@ import os
 from dotenv import load_dotenv
 from openai import AsyncOpenAI, APITimeoutError
 
-from mcp_client import connect, disconnect, discover_tools, execute_tool
+from time_mcp.mcp_client import connect, disconnect, discover_tools, execute_tool
 from planner_responder import planner, generate_response
 
 load_dotenv()
