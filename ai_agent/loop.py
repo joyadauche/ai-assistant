@@ -3,6 +3,8 @@ import re
 from ai_agent.state import *
 from ai_agent.planner import *
 from ai_agent.task_decomposer import *
+from ai_agent.memory import search_semantic_memories, save_memory, save_semantic_memory
+from ai_agent.memory_extractor import extract_memory
 
 def parse_decision(decision):
   # The planner picks a task by its number, not its text. LLMs often reword
@@ -35,6 +37,14 @@ async def run_agent_loop(user_request, planner, execute_action, format_answer, t
   # create initial state
   state = create_state(user_request)
 
+  # retrieve memory (best-effort: never block the agent on it)
+  try:
+    memories = search_semantic_memories(user_request, top_k=3)
+  except Exception as e:
+    print(f"Memory lookup failed, continuing without memories: {e}")
+    memories = []
+  for memory in memories:
+    add_memory(state, f"[{memory['created_at']}] User: {memory['user_message']}\nAssistant: {memory['assistant_message']}")
   
   # break the user's request into tasks
   planned_tasks = decompose_task(user_request)
@@ -49,6 +59,11 @@ async def run_agent_loop(user_request, planner, execute_action, format_answer, t
 
   # the agent loop
   while can_continue(state):
+    if all_tasks_completed(state):
+      answer = format_answer(state)
+      finish(state, answer)
+      break
+
     print(f"\n--- Step {state['current_step'] + 1} ---")
 
     # the planner decides what to do next
@@ -96,6 +111,16 @@ async def run_agent_loop(user_request, planner, execute_action, format_answer, t
 
   # if the ai agent isn't done with the task but max_steps is reached
   if not state["finished"]:
-    finish(state, format_answer(state))
+    answer = format_answer(state)
+    finish(state, answer)
+
+  # persist memory (best-effort: the answer is already computed)
+  try:
+    save_memory(user_request, state["final_answer"])
+    fact = extract_memory(user_request, state["final_answer"])
+    if fact and fact.strip(".").upper() != "NONE":
+      save_semantic_memory(fact)
+  except Exception as e:
+    print(f"Saving memory failed: {e}")
 
   return state

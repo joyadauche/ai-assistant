@@ -63,6 +63,8 @@ def planner(state, tools):
   Your job is to select the next task and the best tool to complete it.
   User Request:
   {state["user_request"]}
+  Relevant Previous Memories:
+  {state["memories"]}
   Tasks:
   {task_list}
   Completed Actions:
@@ -77,13 +79,21 @@ def planner(state, tools):
   1. Select only ONE pending task, by its number.
   2. Select the best available tool for that task.
   3. Do not select a completed task.
-  4. Use previous observations and results.
+  4. Use relevant previous memories for context, but always prefer
+  the current observations and results over memories.
   5. If an action failed, reconsider the plan.
   6. If all tasks are completed, return FINISH.
-  7. Return exactly:
+  7. If a tool is required to complete a pending task, return exactly this format:
   TASK: <task number>
   TOOL: <tool>
   8. Do not explain anything.
+  9. If the request can be answered directly from standard knowledge
+  or from facts about the user in memory, or if the tasks list is empty or None,
+  respond only with: FINISH.
+  10. NEVER output "TOOL: none" or invent tool names. If there is no valid tool from the available tools, return FINISH.
+  11. Memories are from past conversations and may be outdated.
+  NEVER use memories for live or changing information (current time, date,
+  generated passwords, random values, or any tool result). For these, always use a tool.
   """
 
   response = client.chat.completions.create(
@@ -98,7 +108,7 @@ def planner(state, tools):
   # TASK: 1
   # TOOL: get_current_time
 
-  return response.choices[0].message.content.strip()
+  return (response.choices[0].message.content or "").strip()
   
   # next_action = response.choices[0].message.content
 

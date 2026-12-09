@@ -10,6 +10,7 @@ from ai_agent.planner import planner
 from ai_agent.executor import execute_action
 from ai_agent.loop import run_agent_loop
 from ai_agent.answer import format_answer
+from ai_agent.memory import create_database
 
 load_dotenv()
 
@@ -46,7 +47,9 @@ llm = OpenAI(
 
 
 async def main():
+    create_database()
     mcp = await connect()
+    
     try:
         tools = await discover_tools(mcp)
 

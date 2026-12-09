@@ -10,3 +10,6 @@ wheels/
 .venv
 
 .env
+
+# Local agent memory (stores conversations)
+memory.db

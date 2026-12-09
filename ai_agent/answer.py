@@ -14,6 +14,9 @@ def format_answer(state):
   The user asked:
   {state["user_request"]}
 
+  Relevant Previous Memories:
+  {state["memories"]}
+
   Tasks:
   {state["tasks"]}
   
@@ -26,6 +29,12 @@ def format_answer(state):
   Intermediate results:
   {state["results"]}
 
+  Use relevant previous memories for context, but always prefer
+  the current observations and results over memories.
+  Memories are from past conversations, each marked with the date it was saved.
+  Never present old tool results from memories (times, dates, passwords,
+  random values) as current. Only use the current observations for those.
+  Only mention previous conversations if the user asks about them.
   Give the user a natural and concise answer.
   Do not mention:
   - planner
@@ -43,4 +52,4 @@ def format_answer(state):
       ]
     )
     
-  return response.choices[0].message.content.strip()
+  return (response.choices[0].message.content or "").strip()

@@ -8,6 +8,7 @@ def create_state(user_request, max_steps=5):
     "actions": [],
     "observations": [],
     "results": [],
+    "memories": [],
     "finished": False,
     "final_answer": ""
   }
@@ -34,6 +35,9 @@ def record_observation(state, action, observation):
 
 def add_result(state, result):
   state["results"].append(result)
+
+def add_memory(state, memory):
+  state["memories"].append(memory)
 
 def get_pending_tasks(state):
   return [item["task"] for item in state["tasks"] if item["status"] == "pending"]
