@@ -1,4 +1,9 @@
-from manager import run_manager
+from agent.manager import run_manager
+
+from permissions import (
+    demonstrate_permissions
+)
+
 
 
 def main():
@@ -10,25 +15,35 @@ def main():
     task = input(
         "\nEnter your task: "
     )
+    try:
 
-    state = run_manager(
+        state = run_manager(
         task
-    )
+        )
 
-    print("\n" + "=" * 50)
-    print(" RESEARCH")
-    print("=" * 50)
-    print(state["research"])
+        
+        print("\n" + "=" * 50)
+        print(" RESEARCH")
+        print("=" * 50)
+        print(state["research"])
 
-    print("\n" + "=" * 50)
-    print(" CODE")
-    print("=" * 50)
-    print(state["code"])
+        print("\n" + "=" * 50)
+        print(" CODE")
+        print("=" * 50)
+        print(state["code"])
 
-    print("\n" + "=" * 50)
-    print(" REVIEW")
-    print("=" * 50)
-    print(state["review"])
+        print("\n" + "=" * 50)
+        print(" REVIEW")
+        print("=" * 50)
+        print(state["review"])
+
+        demonstrate_permissions()
+
+    except ValueError as e:
+
+        print(
+        f"\nValidation error: {e}"
+        )
 
 
 if __name__ == "__main__":
