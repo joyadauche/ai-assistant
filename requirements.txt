@@ -4,3 +4,6 @@ numpy
 fastmcp
 chromadb
 langgraph
+requests
+beautifulsoup4
+ollama
