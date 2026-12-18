@@ -1,9 +1,8 @@
-openai
-python-dotenv
-numpy
 fastmcp
-chromadb
-langgraph
-requests
-beautifulsoup4
-ollama
+langchain-mcp-adapters
+langchain-community
+langchain-text-splitters
+faiss-cpu
+langchain
+langchain-ollama
+langchain-core
